@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光影炼金术 —— 计算机图形学奇幻之旅</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131b2e;
+      --panel-border: #243252;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --gold: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 左侧章节导航 */
+    .sidebar {
+      width: 280px;
+      background: var(--panel);
+      border-right: 1px solid var(--panel-border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding: 0 8px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .progress-box {
+      background: rgba(11, 15, 25, 0.6);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 20px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24);
+      transition: width 0.4s ease;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .nav-item {
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-item:hover {
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .nav-item.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent);
+    }
+
+    .nav-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e293b;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .nav-item.active .nav-num {
+      background: var(--accent);
+      color: #0b0f19;
+    }
+
+    .nav-item.done .nav-num {
+      background: var(--gold);
+      color: #0b0f19;
+    }
+
+    .nav-text h3 {
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .nav-text span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* 主内容区 */
+    .main {
+      flex: 1;
+      padding: 32px 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .chapter-header {
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 16px;
+    }
+
+    .chapter-tag {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+    }
+
+    .chapter-header h2 {
+      font-size: 28px;
+      letter-spacing: 0.5px;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* 故事与原理卡片 */
+    .story-card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .story-bubble {
+      background: rgba(11, 15, 25, 0.7);
+      border-left: 3px solid var(--gold);
+      padding: 14px 16px;
+      border-radius: 0 10px 10px 0;
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: #cbd5e1;
+    }
+
+    .concept-box {
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .concept-box h4 {
+      color: var(--accent);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .concept-box p {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #cbd5e1;
+    }
+
+    .quest-box {
+      background: rgba(251, 191, 36, 0.07);
+      border: 1px dashed rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .quest-box strong {
+      color: var(--gold);
+    }
+
+    /* 交互实验台 */
+    .lab-card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .lab-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .canvas-wrap {
+      background: #060911;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      cursor: crosshair;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(11, 15, 25, 0.5);
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .control-row label {
+      width: 100px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .control-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .control-row span.val {
+      width: 46px;
+      text-align: right;
+      font-family: monospace;
+      color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    button.btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: #1e293b;
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button.btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.btn.primary {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border: none;
+      color: #0b0f19;
+      font-weight: bold;
+    }
+
+    button.btn.primary:hover {
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    button.btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--panel-border); }
+      .content-grid { grid-template-columns: 1fr; }
+      .main { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">✦</div>
+      <div>
+        <h1>光影炼金术</h1>
+        <p>计算机图形学奇幻之旅</p>
+      </div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-label">
+        <span>探索进度</span>
+        <span id="progress-text">1 / 5</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <ul class="nav-list" id="nav-list">
+      <li class="nav-item active" onclick="goToChapter(0)">
+        <div class="nav-num">1</div>
+        <div class="nav-text">
+          <h3>创世之光</h3>
+          <span>像素与 RGB 色彩魔法</span>
+        </div>
+      </li>
+      <li class="nav-item" onclick="goToChapter(1)">
+        <div class="nav-num">2</div>
+        <div class="nav-text">
+          <h3>万物的骨架</h3>
+          <span>坐标系与向量指引</span>
+        </div>
+      </li>
+      <li class="nav-item" onclick="goToChapter(2)">
+        <div class="nav-num">3</div>
+        <div class="nav-text">
+          <h3>破壁者</h3>
+          <span>3D 旋转与透视投影</span>
+        </div>
+      </li>
+      <li class="nav-item" onclick="goToChapter(3)">
+        <div class="nav-num">4</div>
+        <div class="nav-text">
+          <h3>赋予灵魂</h3>
+          <span>法线与冯氏光照模型</span>
+        </div>
+      </li>
+      <li class="nav-item" onclick="goToChapter(4)">
+        <div class="nav-num">5</div>
+        <div class="nav-text">
+          <h3>像素魔术师</h3>
+          <span>Shader 数学波动</span>
+        </div>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- 主区域 -->
+  <main class="main">
+    <div class="chapter-header">
+      <span class="chapter-tag" id="chapter-tag">第一章 · 像素起源</span>
+      <h2 id="chapter-title">创世之光：在虚空中点亮像素</h2>
+    </div>
+
+    <div class="content-grid">
+      <!-- 左侧：故事与原理 -->
+      <div class="story-card">
+        <div class="story-bubble" id="story-text">
+          <!-- 动态填充 -->
+        </div>
+
+        <div class="concept-box">
+          <h4>💡 核心魔法卷轴（原理）</h4>
+          <p id="concept-text"></p>
+        </div>
+
+        <div class="quest-box">
+          <strong>🎮 试炼任务：</strong><span id="quest-text"></span>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="prev-btn" onclick="prevChapter()">← 上一章</button>
+          <button class="btn primary" id="next-btn" onclick="nextChapter()">掌握了，下一章 →</button>
+        </div>
+      </div>
+
+      <!-- 右侧：交互实验台 -->
+      <div class="lab-card">
+        <div class="lab-title">
+          <span>🧪 炼金实验台（实时交互）</span>
+          <span id="lab-hint" style="color: var(--accent);">拖动滑块观察变化</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="lab-canvas" width="480" height="360"></canvas>
+        </div>
+        <div class="controls" id="controls-area">
+          <!-- 动态生成控件 -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const chapters = [
+      {
+        tag: "第一章 · 像素起源",
+        title: "创世之光：在虚空中点亮像素",
+        story: "欢迎你，年轻的造物主学徒！此刻你的眼前是一片纯黑的数字虚空。所谓“画面”，其实是一张由无数个微小的正方形格子组成的巨大棋盘，每一个格子叫做<b>像素（Pixel）</b>。没有颜色，世界就一片死寂。让我们用红（R）、绿（G）、蓝（B）三种光之原力，调配出属于你的第一束光！",
+        concept: "屏幕是<b>加色混色模型</b>（和画画的颜料不同）。每个像素由 R、G、B 三个通道组成，取值范围通常是 0 ~ 255。当红+绿同时拉满，你会得到明亮的<b>黄色</b>；三者都为 255 时，就是纯粹的<b>白光</b>；都为 0 时，则是黑暗。",
+        quest: "试着把红色(R)和蓝色(B)拉到最高，绿色(G)降为0，调配出神秘的“魔法洋红”！你也可以在右侧画布的像素网格上直接点击涂色。",
+        hint: "调节 RGB 滑块，或点击网格画画"
+      },
+      {
+        tag: "第二章 · 空间法则",
+        title: "万物的骨架：坐标系与向量",
+        story: "光有了，但世界还是散乱的。为了建造宫殿与飞船，你需要一套描述“位置”和“方向”的语言。于是，远古先贤笛卡尔赐予我们<b>坐标系</b>，而<b>向量（Vector）</b>则是连接两个点的魔法箭矢——它不仅告诉你有多远（长度），还告诉你往哪去（方向）。",
+        concept: "在图形学中，点代表位置，向量 <b>v = (x, y)</b> 代表位移和方向。当你把鼠标移动到画布上，从中心指向鼠标的箭头就是一个向量。通过<b>点积（Dot Product）</b>，我们甚至能瞬间判断两个箭头是否指向同一方向（这将在后面的光照章节大显神威！）。",
+        quest: "在右侧画布上移动鼠标，观察目标向量如何与固定基准向量交互。试着让两个箭头重合（夹角接近 0°），看看点积值是多少！",
+        hint: "在画布内自由移动鼠标"
+      },
+      {
+        tag: "第三章 · 维度跃迁",
+        title: "破壁者：3D 旋转与透视投影",
+        story: "平面终究太狭隘了！人类渴望在二维的屏幕上看到立体的山川与星辰。可是，屏幕只有长和宽，没有深度（Z轴），该怎么办？秘诀就在一句古老的口诀里：<b>近大远小</b>。只要把三维的坐标除以它的深度 Z，远处的物体就会自然缩小，奇迹发生了！",
+        concept: "这就是<b>透视投影（Perspective Projection）</b>的核心公式：<code>x' = x / z, y' = y / z</code>。我们再配合<b>旋转矩阵</b>（本质上是三角函数 sin 和 cos），就能让一个由 8 个顶点、12 条边组成的 3D 立方体在你的屏幕上丝滑地旋转起来！",
+        quest: "拖动下方的视角距离（FOV）和旋转速度滑块，感受“近大远小”的畸变与空间感。",
+        hint: "拖动滑块改变旋转速度与透视距离"
+      },
+      {
+        tag: "第四章 · 光影魔法",
+        title: "赋予灵魂：法线与冯氏光照",
+        story: "一个只有线条的立方体像一具冰冷的骨架。要让它变成一颗栩栩如生的宝石，你必须引入<b>光</b>！光打在球体表面，为什么有的地方亮得刺眼，有的地方温柔渐变，背光面却沉入阴影？因为表面的每个点都有一个“朝向”，我们称之为<b>法线（Normal）</b>。",
+        concept: "经典的<b>冯氏光照模型（Phong Shading）</b>把光拆解为三部分：<br>1. <b>环境光（Ambient）</b>：基础底色，防止背光面死黑。<br>2. <b>漫反射（Diffuse）</b>：取决于光线与表面法线的夹角（点积），决定明暗过渡。<br>3. <b>镜面高光（Specular）</b>：视线与反射光接近时产生的刺眼亮斑！",
+        quest: "试着移动光源位置，并调节“高光锐度（Shininess）”，看看球体如何从“粗糙的石膏”变成“光滑的金属球”。",
+        hint: "在画布上滑动鼠标移动光源"
+      },
+      {
+        tag: "第五章 · 终极奥义",
+        title: "像素魔术师：Shader 的并行宇宙",
+        story: "恭喜你走到最后！如果让你用笔一格一格画完 1080P 的两百万个像素，天都黑了。但在 GPU 的世界里，有成千上万个小精灵同时在工作——每个小精灵只负责计算一个像素的颜色，它们共同遵循同一份魔法配方，叫做<b>片元着色器（Fragment Shader）</b>。",
+        concept: "Shader 的本质是一个数学函数：输入<b>像素坐标 (x, y)</b> 和<b>时间 (time)</b>，输出这个像素的<b>颜色 (r, g, b)</b>。只需要几行简单的正弦波 <code>sin(distance - time)</code>，就能在屏幕上变幻出如水波、星云、极光般的动态奇观！",
+        quest: "拖动波纹频率与流速滑块，体验用纯粹的数学公式“编写”动态光影的乐趣！",
+        hint: "调节频率与速度创造你的专属光波"
+      }
+    ];
+
+    let currentChapter = 0;
+    const completedChapters = new Set();
+
+    const canvas = document.getElementById('lab-canvas');
+    const ctx = canvas.getContext('2d');
+    let animId = null;
+
+    // 交互状态
+    const state = {
+      // Ch1: RGB 像素画
+      r: 56, g: 189, b: 248,
+      grid: Array.from({ length: 8 }, () => Array(8).fill('#0f172a')),
+      // Ch2: 向量
+      mx: 360, my: 120,
+      // Ch3: 3D 立方体
+      angleX: 0.4, angleY: 0.6,
+      rotSpeed: 0.015,
+      fov: 280,
+      // Ch4: 光照
+      lx: 320, ly: 100,
+      shininess: 32,
+      ambient: 0.15,
+      // Ch5: Shader 波纹
+      time: 0,
+      freq: 0.08,
+      speed: 0.08
+    };
+
+    // 初始化 Ch1 示例像素（画个小爱心或亮光）
+    state.grid[3][3] = '#38bdf8'; state.grid[3][4] = '#38bdf8';
+    state.grid[4][3] = '#fbbf24'; state.grid[4][4] = '#fbbf24';
+
+    function goToChapter(idx) {
+      if (animId) cancelAnimationFrame(animId);
+      currentChapter = idx;
+      completedChapters.add(idx);
+
+      const ch = chapters[idx];
+      document.getElementById('chapter-tag').textContent = ch.tag;
+      document.getElementById('chapter-title').textContent = ch.title;
+      document.getElementById('story-text').innerHTML = ch.story;
+      document.getElementById('concept-text').innerHTML = ch.concept;
+      document.getElementById('quest-text').textContent = ch.quest;
+      document.getElementById('lab-hint').textContent = ch.hint;
+
+      // 更新导航状态
+      document.querySelectorAll('.nav-item').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+        el.classList.toggle('done', completedChapters.has(i) && i !== idx);
+      });
+
+      document.getElementById('progress-text').textContent = `${completedChapters.size} / 5`;
+      document.getElementById('progress-fill').style.width = `${(completedChapters.size / 5) * 100}%`;
+
+      document.getElementById('prev-btn').disabled = idx === 0;
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.textContent = idx === chapters.length - 1 ? "🎉 完成旅程！" : "掌握了，下一章 →";
+
+      buildControls(idx);
+      startLoop(idx);
+    }
+
+    function prevChapter() { if (currentChapter > 0) goToChapter(currentChapter - 1); }
+    function nextChapter() {
+      if (currentChapter < chapters.length - 1) goToChapter(currentChapter + 1);
+      else alert("恭喜你完成了《光影炼金术》全部 5 个章节的探索！现在你已经掌握了计算机图形学的核心直觉。");
+    }
+
+    function buildControls(idx) {
+      const area = document.getElementById('controls-area');
+      area.innerHTML = '';
+
+      if (idx === 0) {
+        area.innerHTML = `
+          <div class="control-row"><label style="color:#f87171">红光 (R)</label><input type="range" min="0" max="255" value="${state.r}" oninput="state.r=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.r}</span></div>
+          <div class="control-row"><label style="color:#4ade80">绿光 (G)</label><input type="range" min="0" max="255" value="${state.g}" oninput="state.g=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.g}</span></div>
+          <div class="control-row"><label style="color:#38bdf8">蓝光 (B)</label><input type="range" min="0" max="255" value="${state.b}" oninput="state.b=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.b}</span></div>
+        `;
+      } else if (idx === 1) {
+        area.innerHTML = `<div style="font-size:13px; color:#94a3b8; text-align:center;">提示：直接用鼠标在画布上移动，实时计算<b>蓝色向量</b>与<b>金色基准向量</b>的夹角与点积！</div>`;
+      } else if (idx === 2) {
+        area.innerHTML = `
+          <div class="control-row"><label>旋转速度</label><input type="range" min="0" max="0.06" step="0.002" value="${state.rotSpeed}" oninput="state.rotSpeed=+this.value; this.nextElementSibling.textContent=(+this.value*100).toFixed(1)"><span class="val">${(state.rotSpeed*100).toFixed(1)}</span></div>
+          <div class="control-row"><label>透视焦距(FOV)</label><input type="range" min="150" max="500" value="${state.fov}" oninput="state.fov=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.fov}</span></div>
+        `;
+      } else if (idx === 3) {
+        area.innerHTML = `
+          <div class="control-row"><label>高光锐度</label><input type="range" min="4" max="100" value="${state.shininess}" oninput="state.shininess=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.shininess}</span></div>
+          <div class="control-row"><label>环境光亮度</label><input type="range" min="0" max="0.5" step="0.02" value="${state.ambient}" oninput="state.ambient=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.ambient}</span></div>
+        `;
+      } else if (idx === 4) {
+        area.innerHTML = `
+          <div class="control-row"><label>波纹频率</label><input type="range" min="0.02" max="0.2" step="0.01" value="${state.freq}" oninput="state.freq=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.freq}</span></div>
+          <div class="control-row"><label>流动速度</label><input type="range" min="0" max="0.2" step="0.01" value="${state.speed}" oninput="state.speed=+this.value; this.nextElementSibling.textContent=this.value"><span class="val">${state.speed}</span></div>
+        `;
+      }
+    }
+
+    // 鼠标交互监听
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      state.mx = x; state.my = y;
+      if (currentChapter === 3) { state.lx = x; state.ly = y; }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (currentChapter !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const startX = 100, startY = 40, size = 34;
+      const col = Math.floor((x - startX) / size);
+      const row = Math.floor((y - startY) / size);
+      if (row >= 0 && row < 8 && col >= 0 && col < 8) {
+        state.grid[row][col] = `rgb(${state.r}, ${state.g}, ${state.b})`;
+      }
+    });
+
+    function startLoop(idx) {
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (idx === 0) drawCh1();
+        else if (idx === 1) drawCh2();
+        else if (idx === 2) drawCh3();
+        else if (idx === 3) drawCh4();
+        else if (idx === 4) drawCh5();
+        animId = requestAnimationFrame(render);
+      }
+      render();
+    }
+
+    // 第 1 章：RGB 与像素画板
+    function drawCh1() {
+      const startX = 100, startY = 40, size = 34;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = state.grid[r][c];
+          ctx.fillRect(startX + c * size, startY + r * size, size - 2, size - 2);
+        }
+      }
+      // 当前画笔预览色块
+      ctx.fillStyle = `rgb(${state.r}, ${state.g}, ${state.b})`;
+      ctx.beginPath();
+      ctx.arc(420, 180, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('当前画笔', 420, 232);
+      ctx.fillText(`rgb(${state.r},${state.g},${state.b})`, 420, 250);
+    }
+
+    // 第 2 章：向量与点积
+    function drawCh2() {
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      // 绘制网格
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y <= canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      // 坐标轴
+      ctx.strokeStyle = '#475569';
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height); ctx.stroke();
+
+      // 基准向量 A (1, 0) 指向右方
+      const ax = 1, ay = 0;
+      drawArrow(cx, cy, cx + 110, cy, '#fbbf24', '基准向量 A');
+
+      // 鼠标向量 B
+      const dx = state.mx - cx, dy = state.my - cy;
+      const len = Math.hypot(dx, dy) || 1;
+      const bx = dx / len, by = dy / len;
+      drawArrow(cx, cy, state.mx, state.my, '#38bdf8', '你的向量 B');
+
+      // 计算点积与夹角
+      const dot = ax * bx + ay * by;
+      const deg = (Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI).toFixed(1);
+
+      ctx.fillStyle = 'rgba(11,15,25,0.85)';
+      ctx.fillRect(14, 14, 210, 62);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '13px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`点积 (A·B): ${dot.toFixed(2)}`, 24, 38);
+      ctx.fillText(`夹角: ${deg}°`, 24, 60);
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, label) {
+      const head = 10;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+      ctx.closePath(); ctx.fill();
+      ctx.font = '12px sans-serif';
+      ctx.fillText(label, x2 + 8, y2 - 8);
+    }
+
+    // 第 3 章：3D 立方体透视投影
+    const cubeVerts = [
+      [-1,-1,-1], [1,-1,-1], [1,1,-1], [-1,1,-1],
+      [-1,-1,1], [1,-1,1], [1,1,1], [-1,1,1]
+    ];
+    const cubeEdges = [
+      [0,1],[1,2],[2,3],[3,0],
+      [4,5],[5,6],[6,7],[7,4],
+      [0,4],[1,5],[2,6],[3,7]
+    ];
+
+    function drawCh3() {
+      state.angleY += state.rotSpeed;
+      state.angleX += state.rotSpeed * 0.6;
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+
+      const projected = cubeVerts.map(([x, y, z]) => {
+        // 绕 Y 轴旋转
+        let x1 = x * Math.cos(state.angleY) - z * Math.sin(state.angleY);
+        let z1 = x * Math.sin(state.angleY) + z * Math.cos(state.angleY);
+        // 绕 X 轴旋转
+        let y1 = y * Math.cos(state.angleX) - z1 * Math.sin(state.angleX);
+        let z2 = y * Math.sin(state.angleX) + z1 * Math.cos(state.angleX) + 4;
+        // 透视投影 x' = x / z
+        const scale = state.fov / z2;
+        return [cx + x1 * scale, cy + y1 * scale, z2];
+      });
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      cubeEdges.forEach(([a, b]) => {
+        ctx.beginPath();
+        ctx.moveTo(projected[a][0], projected[a][1]);
+        ctx.lineTo(projected[b][0], projected[b][1]);
+        ctx.stroke();
+      });
+
+      projected.forEach(([px, py]) => {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(px, py, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 第 4 章：冯氏光照球体
+    function drawCh4() {
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = 105;
+      const img = ctx.createImageData(canvas.width, canvas.height);
+      const data = img.data;
+
+      // 光源方向
+      let lx = state.lx - cx, ly = state.ly - cy, lz = 140;
+      const lLen = Math.hypot(lx, ly, lz);
+      lx /= lLen; ly /= lLen; lz /= lLen;
+
+      for (let y = cy - r; y <= cy + r; y++) {
+        for (let x = cx - r; x <= cx + r; x++) {
+          const dx = x - cx, dy = y - cy;
+          if (dx * dx + dy * dy <= r * r) {
+            const dz = Math.sqrt(r * r - dx * dx - dy * dy);
+            const nx = dx / r, ny = dy / r, nz = dz / r;
+
+            // 漫反射 (N·L)
+            const diff = Math.max(0, nx * lx + ny * ly + nz * lz);
+            // 半程向量计算镜面高光 (Blinn-Phong)
+            let hx = lx, hy = ly, hz = lz + 1;
+            const hLen = Math.hypot(hx, hy, hz);
+            hx /= hLen; hy /= hLen; hz /= hLen;
+            const spec = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), state.shininess);
+
+            const idx = (y * canvas.width + x) * 4;
+            data[idx]     = Math.min(255, (state.ambient * 56) + diff * 56 + spec * 255);
+            data[idx + 1] = Math.min(255, (state.ambient * 189) + diff * 189 + spec * 255);
+            data[idx + 2] = Math.min(255, (state.ambient * 248) + diff * 248 + spec * 255);
+            data[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // 画光源指示点
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(state.lx, state.ly, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 第 5 章：模拟 Fragment Shader 波动
+    function drawCh5() {
+      state.time += state.speed;
+      const step = 6; // 用小方块加速渲染保持 60fps
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      for (let y = 0; y < canvas.height; y += step) {
+        for (let x = 0; x < canvas.width; x += step) {
+          const dist = Math.hypot(x - cx, y - cy);
+          const wave = Math.sin(dist * state.freq - state.time);
+          const r = Math.floor(128 + 127 * wave);
+          const g = Math.floor(128 + 127 * Math.sin(dist * state.freq * 0.6 - state.time + 2));
+          const b = Math.floor(128 + 127 * Math.cos(dist * state.freq * 0.4 - state.time + 4));
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(x, y, step, step);
+        }
+      }
+    }
+
+    // 启动第一章
+    goToChapter(0);
+  </script>
+</body>
+</html>

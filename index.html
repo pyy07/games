@@ -473,6 +473,16 @@
         .game-card.yijian .game-image {
             background: linear-gradient(135deg, #3d1f0a 0%, #d4a017 55%, #8b1e1e 100%);
         }
+
+        /* 光影炼金术特定样式 */
+        .game-card.alchemy .game-image {
+            background: linear-gradient(135deg, #1a1033 0%, #7c3aed 50%, #f59e0b 100%);
+        }
+
+        /* 3D 渲染实验室特定样式 */
+        .game-card.render-lab .game-image {
+            background: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
+        }
     </style>
 </head>
 <body>
@@ -577,6 +587,34 @@
                         回合制武侠战斗。试炼由 AI 出招，切磋则同屏轮流出招，攻击、怒斩与防御轮番上阵。
                     </p>
                     <a href="一剑轩辕-主城.html" class="play-button">开始游戏</a>
+                </div>
+            </article>
+
+            <!-- 光影炼金术卡片 -->
+            <article class="game-card alchemy">
+                <div class="game-image">
+                    🧪
+                </div>
+                <div class="game-info">
+                    <h2 class="game-title">光影炼金术</h2>
+                    <p class="game-description">
+                        计算机图形学奇幻之旅。从像素与 RGB 出发，依次探索向量、透视投影、冯氏光照和 Shader。
+                    </p>
+                    <a href="光影炼金术.html" class="play-button">开始游戏</a>
+                </div>
+            </article>
+
+            <!-- 3D 渲染实验室卡片 -->
+            <article class="game-card render-lab">
+                <div class="game-image">
+                    🧊
+                </div>
+                <div class="game-info">
+                    <h2 class="game-title">3D 渲染实验室</h2>
+                    <p class="game-description">
+                        零基础通关实验室。五关实时 3D 场景，动手调节光照、材质和渲染参数，搞懂核心原理。
+                    </p>
+                    <a href="计算机图形学与3D渲染技术实验室.html" class="play-button">开始游戏</a>
                 </div>
             </article>
         </section>

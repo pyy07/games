@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>计算机图形学与3D渲染技术实验室 · 零基础通关版</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- OrbitControls CDN (matching r128) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root { color-scheme: dark; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #060a13;
+      color: #e2e8f0;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    /* 自定义滑块 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.95);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.65); }
+
+    /* 高亮微任务引导动画 */
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75); }
+      50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+    }
+    .highlight-hint {
+      animation: pulseRing 1.4s ease-in-out infinite;
+      border-color: rgba(56, 189, 248, 0.9) !important;
+      border-radius: 0.75rem;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-[#060a13] text-slate-100 select-none">
+
+  <!-- 顶部导航栏：标题 + 进度条 + 上下关 + 重置 -->
+  <header class="glass-panel z-30 shrink-0 px-3 sm:px-4 py-2.5 border-b border-slate-700/60 flex flex-col gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- 标题 -->
+      <div class="flex items-center gap-2.5">
+        <div class="h-8 w-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white">3D 图形学零基础通关实验室</h1>
+          <p class="text-[10px] text-slate-400">由浅入深 · 5 步搞懂 3D 渲染核心原理</p>
+        </div>
+      </div>
+
+      <!-- 上一关 / 下一关 -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-prev-level" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          ← 上一关
+        </button>
+        <span id="top-level-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 mono">
+          1 / 5
+        </span>
+        <button id="btn-next-level" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500 text-slate-950 hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed transition shadow">
+          下一关 →
+        </button>
+      </div>
+
+      <!-- 右上角快捷重置 -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-reset-level" class="px-2.5 py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/60 hover:bg-slate-700 text-slate-200 transition">
+          重置本关参数
+        </button>
+        <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/60 hover:bg-slate-700 text-slate-200 transition">
+          重置视角
+        </button>
+      </div>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+      <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 transition-all duration-300" style="width: 20%;"></div>
+    </div>
+  </header>
+
+  <!-- 主体三栏布局：左侧关卡导航 + 中央3D画布 + 右侧原理与控制 -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- 左侧：学习关卡导航（移动端变为顶部横向滚动条） -->
+    <nav class="glass-panel lg:w-[215px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-700/60 p-2.5 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto">
+      <div class="hidden lg:block text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-2 pb-1">
+        学习路径（点击切换）
+      </div>
+      <button data-level="1" class="level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border transition flex items-start gap-2.5">
+        <span class="level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+        <div>
+          <div class="text-xs font-semibold leading-tight">几何与网格</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 hidden sm:block">顶点、边、三角形</div>
+        </div>
+      </button>
+      <button data-level="2" class="level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border transition flex items-start gap-2.5">
+        <span class="level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+        <div>
+          <div class="text-xs font-semibold leading-tight">色彩与图像</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 hidden sm:block">RGB 与色调映射</div>
+        </div>
+      </button>
+      <button data-level="3" class="level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border transition flex items-start gap-2.5">
+        <span class="level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+        <div>
+          <div class="text-xs font-semibold leading-tight">光照基础</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 hidden sm:block">环境/漫反射/高光</div>
+        </div>
+      </button>
+      <button data-level="4" class="level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border transition flex items-start gap-2.5">
+        <span class="level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+        <div>
+          <div class="text-xs font-semibold leading-tight">材质与 PBR</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 hidden sm:block">金属度与粗糙度</div>
+        </div>
+      </button>
+      <button data-level="5" class="level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border transition flex items-start gap-2.5">
+        <span class="level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">5</span>
+        <div>
+          <div class="text-xs font-semibold leading-tight">纹理与法线</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 hidden sm:block">低模变立体的魔术</div>
+        </div>
+      </button>
+
+      <!-- 底部操作提示 -->
+      <div class="hidden lg:block mt-auto p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50 text-[10px] text-slate-400 leading-relaxed">
+        <div class="text-slate-200 font-semibold mb-1">🖱️ 视角操作</div>
+        • 左键拖拽：旋转模型<br/>
+        • 滚轮滑动：缩放远近<br/>
+        • 右键拖拽：平移视角
+      </div>
+    </nav>
+
+    <!-- 中央：3D 实时渲染画布 -->
+    <main class="relative flex-1 min-h-[38vh] lg:min-h-0 overflow-hidden bg-gradient-to-b from-slate-950 via-[#0a1020] to-slate-950">
+      <div id="canvas-wrapper" class="w-full h-full"></div>
+
+      <!-- 左上角实时统计 -->
+      <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
+        <span class="glass-panel px-2.5 py-1 rounded-full text-[11px] text-sky-300 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="fps-counter" class="mono">60 FPS</span>
+        </span>
+        <span id="tri-counter" class="glass-panel px-2.5 py-1 rounded-full text-[11px] text-slate-200 mono">
+          三角形: 0
+        </span>
+      </div>
+
+      <!-- 第 5 关专用：2D 贴图原图小预览窗 -->
+      <div id="texture-preview-float" class="hidden glass-panel absolute bottom-3 left-3 rounded-2xl p-2.5 border border-slate-700/70 shadow-2xl">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold text-white">🖼️ 2D 贴图原图预览</span>
+          <span class="text-[10px] text-slate-400">Canvas 实时生成</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="text-center">
+            <canvas id="prev-albedo" width="68" height="68" class="rounded-lg border border-slate-600 mx-auto"></canvas>
+            <div class="text-[10px] text-slate-300 mt-1">颜色 Albedo</div>
+          </div>
+          <div class="text-center">
+            <canvas id="prev-normal" width="68" height="68" class="rounded-lg border border-slate-600 mx-auto"></canvas>
+            <div class="text-[10px] text-slate-300 mt-1">法线 Normal</div>
+          </div>
+          <div class="text-center">
+            <canvas id="prev-rough" width="68" height="68" class="rounded-lg border border-slate-600 mx-auto"></canvas>
+            <div class="text-[10px] text-slate-300 mt-1">粗糙度 Rough</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 关专用：粗糙度微表面通俗类比图 -->
+      <div id="microsurface-float" class="hidden glass-panel absolute bottom-3 left-3 rounded-2xl p-3 border border-slate-700/70 shadow-2xl w-[260px]">
+        <div class="text-[11px] font-semibold text-white mb-1 flex items-center justify-between">
+          <span>🔬 表面微观放大镜</span>
+          <span id="micro-rough-label" class="mono text-emerald-400">0.30</span>
+        </div>
+        <canvas id="microsurface-canvas" width="236" height="68" class="rounded-lg bg-slate-950/90 border border-slate-700/70 w-full"></canvas>
+        <div class="text-[10px] text-slate-400 mt-1" id="micro-desc">越光滑，光线反射越集中，倒影越清晰。</div>
+      </div>
+    </main>
+
+    <!-- 右侧：通俗原理卡片 + 交互控制面板 + 动手试一试微任务 -->
+    <aside class="glass-panel w-full lg:w-[350px] xl:w-[375px] border-t lg:border-t-0 lg:border-l border-slate-700/60 overflow-y-auto p-4 space-y-4 shrink-0 max-h-[45vh] lg:max-h-none">
+
+      <!-- 顶部：本关标题 & 一句话大白话总结 -->
+      <div class="rounded-2xl bg-gradient-to-br from-slate-800/90 to-slate-900/90 border border-slate-700/70 p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="card-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">第 1 关</span>
+          <span id="card-subtitle" class="text-[10px] text-slate-400">Geometry & Mesh</span>
+        </div>
+        <h2 id="card-title" class="text-sm font-bold text-white">几何与网格（顶点、边、面）</h2>
+        <p id="card-tldr" class="text-xs leading-relaxed text-sky-200 bg-sky-500/10 border border-sky-400/20 rounded-xl px-2.5 py-2">
+          一句话总结：3D 世界里一切看似圆润的物体，本质上都是用无数个三角形拼接出来的！
+        </p>
+      </div>
+
+      <!-- 交互控制面板容器（根据关卡切换显示） -->
+      <div id="level-controls" class="space-y-4">
+
+        <!-- 第 1 关控制：几何与网格 -->
+        <div id="ctrl-level-1" class="space-y-4">
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-slate-300">1. 选择几何体</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-l1-geo="sphere" class="l1-geo-btn py-2 rounded-xl text-xs border border-sky-400 bg-sky-500/20 text-sky-200 font-medium">球体</button>
+              <button data-l1-geo="box" class="l1-geo-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/60 text-slate-300">立方体</button>
+              <button data-l1-geo="torusKnot" class="l1-geo-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/60 text-slate-300">圆环结</button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-slate-300">2. 显示模式</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-l1-mode="wire" class="l1-mode-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/60 text-slate-300">纯线框</button>
+              <button data-l1-mode="overlay" class="l1-mode-btn py-2 rounded-xl text-xs border border-sky-400 bg-sky-500/20 text-sky-200 font-medium">面片+线框</button>
+              <button data-l1-mode="solid" class="l1-mode-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/60 text-slate-300">纯实体</button>
+            </div>
+          </div>
+
+          <div id="wrap-l1-seg" class="space-y-1.5 p-2 rounded-xl border border-transparent transition">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-300">3. 细分程度（分段数）</span>
+              <span id="val-l1-seg" class="mono text-sky-400">12</span>
+            </div>
+            <input id="input-l1-seg" type="range" min="3" max="48" step="1" value="12" />
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span>低模（棱角分明）</span>
+              <span>高模（圆润丝滑）</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第 2 关控制：色彩与图像 -->
+        <div id="ctrl-level-2" class="space-y-4 hidden">
+          <div id="wrap-l2-rgb" class="space-y-2.5 p-2 rounded-xl border border-transparent transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-300">RGB 三原色混合</span>
+              <div class="flex items-center gap-2">
+                <span id="l2-color-swatch" class="w-4 h-4 rounded border border-slate-500 inline-block"></span>
+                <span id="l2-hex" class="mono text-xs text-sky-300">#38BDF8</span>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="text-rose-400">R 红</span><span id="val-l2-r" class="mono">56 (0.22)</span></div>
+              <input id="input-l2-r" type="range" min="0" max="255" value="56" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="text-emerald-400">G 绿</span><span id="val-l2-g" class="mono">189 (0.74)</span></div>
+              <input id="input-l2-g" type="range" min="0" max="255" value="189" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="text-sky-400">B 蓝</span><span id="val-l2-b" class="mono">248 (0.97)</span></div>
+              <input id="input-l2-b" type="range" min="0" max="255" value="248" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-slate-300">着色方式对比</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-l2-shade="wire" class="l2-shade-btn py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/60 text-slate-300">线框</button>
+              <button data-l2-shade="flat" class="l2-shade-btn py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/60 text-slate-300">平着色 Flat</button>
+              <button data-l2-shade="smooth" class="l2-shade-btn py-1.5 rounded-lg text-[11px] border border-sky-400 bg-sky-500/20 text-sky-200 font-medium">光滑 Smooth</button>
+            </div>
+          </div>
+
+          <div id="wrap-l2-tm" class="space-y-2 pt-2 border-t border-slate-700/50 p-2 rounded-xl border border-transparent transition">
+            <label class="text-xs font-medium text-slate-300">色调映射 (Tone Mapping)</label>
+            <select id="input-l2-tm" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <option value="NoToneMapping">无 (NoToneMapping · 易过曝死白)</option>
+              <option value="LinearToneMapping">Linear (线性缩放)</option>
+              <option value="ACESFilmicToneMapping" selected>ACES Filmic (电影级防过曝推荐)</option>
+            </select>
+            <div class="space-y-1 pt-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300">曝光度 (Exposure)</span>
+                <span id="val-l2-exp" class="mono text-sky-400">1.20</span>
+              </div>
+              <input id="input-l2-exp" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 第 3 关控制：光照基础 (Phong) -->
+        <div id="ctrl-level-3" class="space-y-4 hidden">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-l3-preset="dark" class="l3-preset-btn py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 hover:bg-slate-700">🌑 纯暗房</button>
+            <button data-l3-preset="ambient" class="l3-preset-btn py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 hover:bg-slate-700">☁️ 仅环境光</button>
+            <button data-l3-preset="diffuse" class="l3-preset-btn py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 hover:bg-slate-700">💡 仅漫反射</button>
+            <button data-l3-preset="full" class="l3-preset-btn py-1.5 rounded-lg text-[11px] border border-amber-400/70 bg-amber-500/20 text-amber-200 font-medium">✨ 完整 Phong 光照</button>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <!-- 环境光 -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center gap-1.5"><input id="l3-amb-on" type="checkbox" checked class="accent-amber-400" /> 环境光 (Ambient)</label>
+                <span id="val-l3-amb" class="mono text-amber-400">0.35</span>
+              </div>
+              <input id="input-l3-amb" type="range" min="0" max="1.5" step="0.05" value="0.35" />
+            </div>
+
+            <!-- 漫反射 -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center gap-1.5"><input id="l3-dif-on" type="checkbox" checked class="accent-amber-400" /> 漫反射 (Diffuse)</label>
+                <span id="val-l3-dif" class="mono text-amber-400">1.80</span>
+              </div>
+              <input id="input-l3-dif" type="range" min="0" max="3.5" step="0.05" value="1.8" />
+            </div>
+
+            <!-- 镜面高光 -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center gap-1.5"><input id="l3-spec-on" type="checkbox" checked class="accent-amber-400" /> 镜面高光 (Shininess)</label>
+                <span id="val-l3-spec" class="mono text-amber-400">80</span>
+              </div>
+              <input id="input-l3-spec" type="range" min="5" max="200" step="5" value="80" />
+            </div>
+
+            <!-- 光源角度 -->
+            <div id="wrap-l3-angle" class="space-y-1 pt-2 border-t border-slate-700/50 p-2 rounded-xl border border-transparent transition">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300">光源旋转角度</span>
+                <span id="val-l3-angle" class="mono text-amber-400">45°</span>
+              </div>
+              <input id="input-l3-angle" type="range" min="0" max="360" step="1" value="45" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 第 4 关控制：材质与 PBR -->
+        <div id="ctrl-level-4" class="space-y-4 hidden">
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-slate-300">一键材质预设</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-l4-preset="plaster" class="l4-preset-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/70 hover:bg-slate-700">🏺 哑光石膏</button>
+              <button data-l4-preset="plastic" class="l4-preset-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/70 hover:bg-slate-700">🧴 光滑塑料</button>
+              <button data-l4-preset="gold" class="l4-preset-btn py-2 rounded-xl text-xs border border-amber-400/60 bg-amber-500/20 text-amber-200 font-medium">🥇 抛光黄金</button>
+              <button data-l4-preset="iron" class="l4-preset-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/70 hover:bg-slate-700">⚙️ 粗糙生铁</button>
+            </div>
+          </div>
+
+          <div id="wrap-l4-pbr" class="space-y-3 p-2 rounded-xl border border-transparent transition">
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300">金属度 (Metalness)</span>
+                <span id="val-l4-metal" class="mono text-emerald-400">1.00</span>
+              </div>
+              <input id="input-l4-metal" type="range" min="0" max="1" step="0.01" value="1.0" />
+              <div class="flex justify-between text-[10px] text-slate-500"><span>非金属 (塑料/木头)</span><span>纯金属 (金/铁)</span></div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300">粗糙度 (Roughness)</span>
+                <span id="val-l4-rough" class="mono text-emerald-400">0.15</span>
+              </div>
+              <input id="input-l4-rough" type="range" min="0" max="1" step="0.01" value="0.15" />
+              <div class="flex justify-between text-[10px] text-slate-500"><span>光滑镜面</span><span>粗糙磨砂</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第 5 关控制：纹理与法线 -->
+        <div id="ctrl-level-5" class="space-y-4 hidden">
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-slate-300">贴图样式</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-l5-style="brick" class="l5-style-btn py-2 rounded-xl text-xs border border-sky-400 bg-sky-500/20 text-sky-200 font-medium">🧱 立体砖墙</button>
+              <button data-l5-style="checker" class="l5-style-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/70 text-slate-300">♟️ 棋盘格</button>
+            </div>
+          </div>
+
+          <div id="wrap-l5-maps" class="space-y-2.5 p-2 rounded-xl border border-transparent transition">
+            <label class="flex items-center justify-between text-xs bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-2 cursor-pointer">
+              <span>基础色贴图 (Albedo Map)</span>
+              <input id="l5-albedo-on" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between text-xs bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-2 cursor-pointer">
+              <span>法线贴图 (Normal Map · 假立体)</span>
+              <input id="l5-normal-on" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between text-xs bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-2 cursor-pointer">
+              <span>粗糙度贴图 (Roughness Map)</span>
+              <input id="l5-rough-on" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
+            </label>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-300">法线凹凸强度 (Normal Scale)</span>
+              <span id="val-l5-scale" class="mono text-sky-400">1.20</span>
+            </div>
+            <input id="input-l5-scale" type="range" min="0" max="2.5" step="0.05" value="1.2" />
+          </div>
+
+          <button id="btn-l5-wire" class="w-full py-2 rounded-xl text-xs font-medium border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">
+            🔍 切到线框看看真实几何表面：关
+          </button>
+        </div>
+
+      </div>
+
+      <!-- 动手试一试：微任务提示卡片 -->
+      <div class="rounded-2xl bg-indigo-950/40 border border-indigo-500/35 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
+            🎯 动手试一试
+          </span>
+          <button id="btn-auto-hint" class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 border border-indigo-400/30 transition">
+            一键演示效果
+          </button>
+        </div>
+        <p id="task-text" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 关卡元信息（文案、大白话总结、微任务、高亮目标）
+    // =========================================================================
+    const LEVELS = {
+      1: {
+        badge: '第 1 关',
+        title: '几何与网格（顶点、边、面）',
+        subtitle: 'Geometry & Mesh',
+        tldr: '3D 世界里一切看似圆润的物体，本质上都是用无数个三角形拼接出来的！',
+        task: '把“细分程度（分段数）”先拉到 4，再拉到 36，观察球体如何从“多面钻石”变成“光滑圆球”。',
+        highlightId: 'wrap-l1-seg'
+      },
+      2: {
+        badge: '第 2 关',
+        title: '色彩与图像（RGB 与色调映射）',
+        subtitle: 'Color & Tone Mapping',
+        tldr: '电脑用红绿蓝 (RGB) 混合所有颜色；色调映射则防止太亮的地方变成一片死白。',
+        task: '把曝光度拉到 2.5，然后对比切换“无 (NoToneMapping)”和“ACES Filmic”，看看高光细节的差别。',
+        highlightId: 'wrap-l2-tm'
+      },
+      3: {
+        badge: '第 3 关',
+        title: '光照基础（环境光/漫反射/高光）',
+        subtitle: 'Phong Lighting Model',
+        tldr: '没有光一切都是黑的！环境光提亮死角，漫反射体现朝向，镜面高光决定亮斑。',
+        task: '拖动“光源旋转角度”滑块，观察代表光源的小灯泡绕球体转动时，亮面和高光是如何移动的。',
+        highlightId: 'wrap-l3-angle'
+      },
+      4: {
+        badge: '第 4 关',
+        title: '材质与 PBR（金属度与粗糙度）',
+        subtitle: 'Physically Based Rendering',
+        tldr: '同样一束光，照在石膏、塑料和黄金上完全不同，核心取决于“金属度”和“粗糙度”。',
+        task: '把金属度拉到 1，粗糙度拉到 0，看看它是不是变得像抛光镜面金属一样？',
+        highlightId: 'wrap-l4-pbr'
+      },
+      5: {
+        badge: '第 5 关',
+        title: '纹理与法线（视觉魔术）',
+        subtitle: 'Textures & Normal Mapping',
+        tldr: '砖墙其实是个平平无奇的方块，靠“法线贴图”欺骗光线，就能在不增加面数的情况下变立体！',
+        task: '分别开关“法线贴图”，再点击“切到线框”，亲眼见证表面的真实几何体其实是平的。',
+        highlightId: 'wrap-l5-maps'
+      }
+    };
+
+    // =========================================================================
+    // 2. HTML5 Canvas 程序化纹理生成器（离线可用，无外部图片）
+    // =========================================================================
+    function createTextureSet() {
+      const size = 256;
+
+      // 生成砖墙 Albedo + 高度图 + Roughness
+      const brickAlb = document.createElement('canvas');
+      const brickHeight = document.createElement('canvas');
+      const brickRough = document.createElement('canvas');
+      brickAlb.width = brickHeight.width = brickRough.width = size;
+      brickAlb.height = brickHeight.height = brickRough.height = size;
+      const ba = brickAlb.getContext('2d');
+      const bh = brickHeight.getContext('2d');
+      const br = brickRough.getContext('2d');
+
+      ba.fillStyle = '#94a3b8'; ba.fillRect(0, 0, size, size);
+      bh.fillStyle = '#202020'; bh.fillRect(0, 0, size, size);
+      br.fillStyle = '#dcdcdc'; br.fillRect(0, 0, size, size);
+
+      const rows = 4, cols = 2;
+      const rh = size / rows, cw = size / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (cw / 2);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * cw + off + 4;
+          const y = r * rh + 4;
+          const w = cw - 8;
+          const h = rh - 8;
+          const shade = 148 + ((r * 23 + c * 41) % 45);
+          ba.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.45)}, ${Math.floor(shade * 0.32)})`;
+          ba.fillRect(x, y, w, h);
+
+          bh.fillStyle = '#e5e5e5';
+          bh.fillRect(x + 2, y + 2, w - 4, h - 4);
+
+          br.fillStyle = '#888888';
+          br.fillRect(x, y, w, h);
+        }
+      }
+
+      // 生成棋盘格 Albedo + 高度图 + Roughness
+      const chkAlb = document.createElement('canvas');
+      const chkHeight = document.createElement('canvas');
+      const chkRough = document.createElement('canvas');
+      chkAlb.width = chkHeight.width = chkRough.width = size;
+      chkAlb.height = chkHeight.height = chkRough.height = size;
+      const ca = chkAlb.getContext('2d');
+      const ch = chkHeight.getContext('2d');
+      const cr = chkRough.getContext('2d');
+
+      const cells = 4, cell = size / cells;
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          const even = (x + y) % 2 === 0;
+          ca.fillStyle = even ? '#e2e8f0' : '#334155';
+          ca.fillRect(x * cell, y * cell, cell, cell);
+          ch.fillStyle = even ? '#f0f0f0' : '#404040';
+          ch.fillRect(x * cell + 3, y * cell + 3, cell - 6, cell - 6);
+          cr.fillStyle = even ? '#282828' : '#c8c8c8';
+          cr.fillRect(x * cell, y * cell, cell, cell);
+        }
+      }
+
+      // 通用辅助：把高度图转为切线空间 Normal Map (蓝紫色)
+      function heightToNormalCanvas(srcCanvas, strength = 2.8) {
+        const w = srcCanvas.width, h = srcCanvas.height;
+        const src = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+        const dstCanvas = document.createElement('canvas');
+        dstCanvas.width = w; dstCanvas.height = h;
+        const dctx = dstCanvas.getContext('2d');
+        const dstImg = dctx.createImageData(w, h);
+        const dst = dstImg.data;
+
+        const getH = (x, y) => {
+          const wx = (x + w) % w;
+          const wy = (y + h) % h;
+          return src[(wy * w + wx) * 4] / 255;
+        };
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const dx = (getH(x + 1, y) - getH(x - 1, y)) * strength;
+            const dy = (getH(x, y + 1) - getH(x, y - 1)) * strength;
+            const nx = -dx, ny = -dy, nz = 1.0;
+            const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            const idx = (y * w + x) * 4;
+            dst[idx]     = Math.floor(((nx / len) * 0.5 + 0.5) * 255);
+            dst[idx + 1] = Math.floor(((ny / len) * 0.5 + 0.5) * 255);
+            dst[idx + 2] = Math.floor(((nz / len) * 0.5 + 0.5) * 255);
+            dst[idx + 3] = 255;
+          }
+        }
+        dctx.putImageData(dstImg, 0, 0);
+        return dstCanvas;
+      }
+
+      const brickNormal = heightToNormalCanvas(brickHeight, 3.2);
+      const chkNormal = heightToNormalCanvas(chkHeight, 2.5);
+
+      const toTex = (canvas, repeat = 2) => {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeat, repeat);
+        return tex;
+      };
+
+      return {
+        brick: {
+          albedoCanvas: brickAlb, normalCanvas: brickNormal, roughCanvas: brickRough,
+          albedo: toTex(brickAlb, 1), normal: toTex(brickNormal, 1), rough: toTex(brickRough, 1)
+        },
+        checker: {
+          albedoCanvas: chkAlb, normalCanvas: chkNormal, roughCanvas: chkRough,
+          albedo: toTex(chkAlb, 1), normal: toTex(chkNormal, 1), rough: toTex(chkRough, 1)
+        }
+      };
+    }
+
+    // =========================================================================
+    // 3. 全局状态与 Three.js 初始化
+    // =========================================================================
+    let scene, camera, renderer, controls;
+    let mainMesh, wireOverlay, floorMesh;
+    let ambientLight, dirLight, lightBulbMesh, fillLight;
+    let textures;
+    let currentLevel = 1;
+    let lastTime = performance.now();
+    let frameCount = 0;
+
+    // 各关卡状态
+    const state = {
+      l1: { geo: 'sphere', mode: 'overlay', seg: 12 },
+      l2: { r: 56, g: 189, b: 248, shade: 'smooth', tm: 'ACESFilmicToneMapping', exp: 1.2 },
+      l3: { ambOn: true, amb: 0.35, difOn: true, dif: 1.8, specOn: true, spec: 80, angle: 45 },
+      l4: { metal: 1.0, rough: 0.15, color: '#fbbf24' },
+      l5: { style: 'brick', albedo: true, normal: true, rough: true, scale: 1.2, wire: false }
+    };
+
+    function init() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#080d19');
+
+      camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 100);
+      camera.position.set(3.4, 2.3, 4.4);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.2;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      wrapper.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 0.4, 0);
+
+      textures = createTextureSet();
+
+      // 地面网格
+      const floorGeo = new THREE.PlaneGeometry(24, 24);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.1 });
+      floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.y = -1.25;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      const grid = new THREE.GridHelper(20, 20, 0x334155, 0x1e293b);
+      grid.position.y = -1.24;
+      scene.add(grid);
+
+      // 主模型与线框叠加层
+      mainMesh = new THREE.Mesh(new THREE.SphereGeometry(1.25, 12, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      mainMesh.position.y = 0.4;
+      mainMesh.castShadow = true;
+      scene.add(mainMesh);
+
+      wireOverlay = new THREE.Mesh(
+        mainMesh.geometry,
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.6 })
+      );
+      mainMesh.add(wireOverlay);
+
+      // 光照系统
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
+      scene.add(ambientLight);
+
+      dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+      dirLight.position.set(3.2, 3.0, 3.2);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      fillLight = new THREE.DirectionalLight(0x93c5fd, 0.6);
+      fillLight.position.set(-4, -1, -3);
+      scene.add(fillLight);
+
+      // 代表光源的小灯泡
+      lightBulbMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      lightBulbMesh.position.copy(dirLight.position);
+      scene.add(lightBulbMesh);
+
+      window.addEventListener('resize', onResize);
+      bindEvents();
+      switchLevel(1);
+      animate();
+    }
+
+    // =========================================================================
+    // 4. 根据当前关卡应用 3D 场景状态
+    // =========================================================================
+    function applyCurrentLevelScene() {
+      // 重置通用显示
+      wireOverlay.visible = false;
+      lightBulbMesh.visible = false;
+      fillLight.visible = true;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.2;
+
+      if (currentLevel === 1) {
+        const { geo, mode, seg } = state.l1;
+        let newGeo;
+        if (geo === 'sphere') newGeo = new THREE.SphereGeometry(1.25, seg, seg);
+        else if (geo === 'box') newGeo = new THREE.BoxGeometry(1.9, 1.9, 1.9, Math.max(1, Math.floor(seg / 3)), Math.max(1, Math.floor(seg / 3)), Math.max(1, Math.floor(seg / 3)));
+        else newGeo = new THREE.TorusKnotGeometry(0.95, 0.32, Math.max(16, seg * 4), Math.max(6, Math.floor(seg / 1.5)));
+
+        mainMesh.geometry.dispose();
+        mainMesh.geometry = newGeo;
+        wireOverlay.geometry = newGeo;
+
+        mainMesh.material.dispose();
+        mainMesh.material = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          roughness: 0.4,
+          metalness: 0.15,
+          wireframe: mode === 'wire',
+          flatShading: true
+        });
+        wireOverlay.visible = (mode === 'overlay');
+        ambientLight.intensity = 0.55;
+        dirLight.intensity = 1.6;
+        dirLight.position.set(4, 4, 4);
+      }
+
+      else if (currentLevel === 2) {
+        const { r, g, b, shade, tm, exp } = state.l2;
+        const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+        const newGeo = new THREE.SphereGeometry(1.28, 22, 18);
+        mainMesh.geometry.dispose();
+        mainMesh.geometry = newGeo;
+        wireOverlay.geometry = newGeo;
+
+        mainMesh.material.dispose();
+        mainMesh.material = new THREE.MeshPhongMaterial({
+          color: hex,
+          shininess: 90,
+          specular: 0xffffff,
+          wireframe: shade === 'wire',
+          flatShading: shade === 'flat'
+        });
+
+        renderer.toneMapping = THREE[tm];
+        renderer.toneMappingExposure = exp;
+        ambientLight.intensity = 0.35;
+        dirLight.intensity = 2.4;
+        dirLight.position.set(3.5, 3.8, 3.5);
+      }
+
+      else if (currentLevel === 3) {
+        const { ambOn, amb, difOn, dif, specOn, spec, angle } = state.l3;
+        const newGeo = new THREE.SphereGeometry(1.28, 48, 48);
+        mainMesh.geometry.dispose();
+        mainMesh.geometry = newGeo;
+
+        mainMesh.material.dispose();
+        mainMesh.material = new THREE.MeshPhongMaterial({
+          color: 0x38bdf8,
+          shininess: spec,
+          specular: specOn ? 0xffffff : 0x000000
+        });
+
+        ambientLight.intensity = ambOn ? amb : 0;
+        dirLight.intensity = difOn ? dif : 0;
+        fillLight.visible = false;
+
+        const rad = THREE.MathUtils.degToRad(angle);
+        dirLight.position.set(Math.cos(rad) * 3.4, 2.2, Math.sin(rad) * 3.4);
+        lightBulbMesh.position.copy(dirLight.position);
+        lightBulbMesh.visible = true;
+      }
+
+      else if (currentLevel === 4) {
+        const { metal, rough, color } = state.l4;
+        const newGeo = new THREE.SphereGeometry(1.28, 64, 64);
+        mainMesh.geometry.dispose();
+        mainMesh.geometry = newGeo;
+
+        mainMesh.material.dispose();
+        mainMesh.material = new THREE.MeshStandardMaterial({
+          color,
+          metalness: metal,
+          roughness: rough
+        });
+
+        ambientLight.intensity = 0.5;
+        dirLight.intensity = 2.5;
+        dirLight.position.set(3.5, 4.0, 3.5);
+        drawMicrosurfaceDiagram(rough);
+      }
+
+      else if (currentLevel === 5) {
+        const { style, albedo, normal, rough, scale, wire } = state.l5;
+        const tset = textures[style];
+        const newGeo = new THREE.BoxGeometry(2.1, 2.1, 2.1, 1, 1, 1);
+        mainMesh.geometry.dispose();
+        mainMesh.geometry = newGeo;
+        wireOverlay.geometry = newGeo;
+
+        mainMesh.material.dispose();
+        mainMesh.material = new THREE.MeshStandardMaterial({
+          color: albedo ? 0xffffff : 0x94a3b8,
+          map: albedo ? tset.albedo : null,
+          normalMap: normal ? tset.normal : null,
+          normalScale: new THREE.Vector2(scale, scale),
+          roughnessMap: rough ? tset.rough : null,
+          roughness: rough ? 1.0 : 0.45,
+          metalness: 0.08,
+          wireframe: wire
+        });
+
+        ambientLight.intensity = 0.45;
+        dirLight.intensity = 2.2;
+        dirLight.position.set(3.5, 3.0, 4.0);
+        updateTexturePreviews(style);
+      }
+
+      updateTriCounter();
+    }
+
+    // 统计三角形数量
+    function updateTriCounter() {
+      const g = mainMesh.geometry;
+      let tris = 0;
+      if (g.index) tris = g.index.count / 3;
+      else if (g.attributes.position) tris = g.attributes.position.count / 3;
+      document.getElementById('tri-counter').textContent = `三角形: ${Math.floor(tris)}`;
+    }
+
+    // 绘制第 4 关微表面粗糙度示意图
+    function drawMicrosurfaceDiagram(rough) {
+      document.getElementById('micro-rough-label').textContent = rough.toFixed(2);
+      const canvas = document.getElementById('microsurface-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 绘制表面折线
+      const amp = 2 + rough * 18;
+      ctx.beginPath();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= canvas.width; x += 8) {
+        const y = 52 + (Math.sin(x * 0.25) * 0.6 + Math.cos(x * 0.7) * 0.4) * amp * (rough < 0.05 ? 0 : 1);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 入射光线
+      ctx.beginPath();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.moveTo(40, 8);
+      ctx.lineTo(118, 50);
+      ctx.stroke();
+
+      // 反射光线（粗糙度越高越散射）
+      const spread = 4 + rough * 60;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(118, 50);
+        ctx.lineTo(195 + i * (spread * 0.35), 8 + Math.abs(i) * (rough * 8));
+        ctx.stroke();
+      }
+
+      const desc = document.getElementById('micro-desc');
+      if (rough < 0.2) desc.textContent = '表面极度平整，反射光高度集中 → 镜面反光！';
+      else if (rough < 0.6) desc.textContent = '表面轻微起伏，高光斑点略微扩散 → 光滑塑料/陶瓷。';
+      else desc.textContent = '表面凹凸不平，光线四处散射 → 哑光/磨砂质感。';
+    }
+
+    // 更新第 5 关 2D 贴图预览窗
+    function updateTexturePreviews(style) {
+      const tset = textures[style];
+      document.getElementById('prev-albedo').getContext('2d').drawImage(tset.albedoCanvas, 0, 0, 68, 68);
+      document.getElementById('prev-normal').getContext('2d').drawImage(tset.normalCanvas, 0, 0, 68, 68);
+      document.getElementById('prev-rough').getContext('2d').drawImage(tset.roughCanvas, 0, 0, 68, 68);
+    }
+
+    // =========================================================================
+    // 5. 关卡切换与 UI 同步
+    // =========================================================================
+    function switchLevel(lvl) {
+      currentLevel = Math.max(1, Math.min(5, lvl));
+      const meta = LEVELS[currentLevel];
+
+      // 进度条与顶部按钮
+      document.getElementById('progress-bar').style.width = `${currentLevel * 20}%`;
+      document.getElementById('top-level-badge').textContent = `${currentLevel} / 5`;
+      document.getElementById('btn-prev-level').disabled = (currentLevel === 1);
+      document.getElementById('btn-next-level').disabled = (currentLevel === 5);
+
+      // 左侧导航高亮
+      document.querySelectorAll('.level-nav-btn').forEach(btn => {
+        const n = Number(btn.dataset.level);
+        const badge = btn.querySelector('.level-num');
+        if (n === currentLevel) {
+          btn.className = 'level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border border-sky-400/70 bg-sky-500/15 text-white transition flex items-start gap-2.5 shadow';
+          badge.className = 'level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 bg-sky-400 text-slate-950';
+        } else if (n < currentLevel) {
+          btn.className = 'level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/20 transition flex items-start gap-2.5';
+          badge.className = 'level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 bg-emerald-500/30 text-emerald-200';
+        } else {
+          btn.className = 'level-nav-btn shrink-0 text-left px-3 py-2.5 rounded-xl border border-slate-700/60 bg-slate-900/50 text-slate-300 hover:bg-slate-800/80 transition flex items-start gap-2.5';
+          badge.className = 'level-num w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 bg-slate-800 text-slate-400';
+        }
+      });
+
+      // 右侧卡片内容
+      document.getElementById('card-badge').textContent = meta.badge;
+      document.getElementById('card-title').textContent = meta.title;
+      document.getElementById('card-subtitle').textContent = meta.subtitle;
+      document.getElementById('card-tldr').textContent = `一句话总结：${meta.tldr}`;
+      document.getElementById('task-text').textContent = meta.task;
+
+      // 切换控制面板
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`ctrl-level-${i}`).classList.toggle('hidden', i !== currentLevel);
+      }
+
+      // 浮窗显示控制
+      document.getElementById('microsurface-float').classList.toggle('hidden', currentLevel !== 4);
+      document.getElementById('texture-preview-float').classList.toggle('hidden', currentLevel !== 5);
+
+      // 清除高亮动画
+      document.querySelectorAll('.highlight-hint').forEach(el => el.classList.remove('highlight-hint'));
+
+      applyCurrentLevelScene();
+    }
+
+    function bindEvents() {
+      // 导航按钮
+      document.querySelectorAll('.level-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchLevel(Number(btn.dataset.level)));
+      });
+      document.getElementById('btn-prev-level').addEventListener('click', () => switchLevel(currentLevel - 1));
+      document.getElementById('btn-next-level').addEventListener('click', () => switchLevel(currentLevel + 1));
+
+      // 重置视角
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        camera.position.set(3.4, 2.3, 4.4);
+        controls.target.set(0, 0.4, 0);
+        controls.update();
+      });
+
+      // 重置本关参数
+      document.getElementById('btn-reset-level').addEventListener('click', () => {
+        if (currentLevel === 1) state.l1 = { geo: 'sphere', mode: 'overlay', seg: 12 };
+        if (currentLevel === 2) state.l2 = { r: 56, g: 189, b: 248, shade: 'smooth', tm: 'ACESFilmicToneMapping', exp: 1.2 };
+        if (currentLevel === 3) state.l3 = { ambOn: true, amb: 0.35, difOn: true, dif: 1.8, specOn: true, spec: 80, angle: 45 };
+        if (currentLevel === 4) state.l4 = { metal: 1.0, rough: 0.15, color: '#fbbf24' };
+        if (currentLevel === 5) state.l5 = { style: 'brick', albedo: true, normal: true, rough: true, scale: 1.2, wire: false };
+        syncInputsFromState();
+        applyCurrentLevelScene();
+      });
+
+      // 一键演示微任务
+      document.getElementById('btn-auto-hint').addEventListener('click', () => {
+        const meta = LEVELS[currentLevel];
+        document.querySelectorAll('.highlight-hint').forEach(el => el.classList.remove('highlight-hint'));
+        const el = document.getElementById(meta.highlightId);
+        if (el) el.classList.add('highlight-hint');
+
+        if (currentLevel === 1) {
+          state.l1.seg = (state.l1.seg < 10) ? 36 : 4;
+        } else if (currentLevel === 2) {
+          state.l2.exp = 2.5;
+          state.l2.tm = (state.l2.tm === 'NoToneMapping') ? 'ACESFilmicToneMapping' : 'NoToneMapping';
+        } else if (currentLevel === 3) {
+          state.l3.angle = (state.l3.angle + 120) % 360;
+        } else if (currentLevel === 4) {
+          state.l4.metal = 1.0; state.l4.rough = 0.02; state.l4.color = '#fbbf24';
+        } else if (currentLevel === 5) {
+          state.l5.normal = !state.l5.normal;
+        }
+        syncInputsFromState();
+        applyCurrentLevelScene();
+      });
+
+      // --- 第 1 关事件 ---
+      document.querySelectorAll('.l1-geo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.l1.geo = btn.dataset.l1Geo;
+          document.querySelectorAll('.l1-geo-btn').forEach(b => b.className = 'l1-geo-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/60 text-slate-300');
+          btn.className = 'l1-geo-btn py-2 rounded-xl text-xs border border-sky-400 bg-sky-500/20 text-sky-200 font-medium';
+          applyCurrentLevelScene();
+        });
+      });
+      document.querySelectorAll('.l1-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.l1.mode = btn.dataset.l1Mode;
+          document.querySelectorAll('.l1-mode-btn').forEach(b => b.className = 'l1-mode-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/60 text-slate-300');
+          btn.className = 'l1-mode-btn py-2 rounded-xl text-xs border border-sky-400 bg-sky-500/20 text-sky-200 font-medium';
+          applyCurrentLevelScene();
+        });
+      });
+      document.getElementById('input-l1-seg').addEventListener('input', e => {
+        state.l1.seg = Number(e.target.value);
+        document.getElementById('val-l1-seg').textContent = state.l1.seg;
+        applyCurrentLevelScene();
+      });
+
+      // --- 第 2 关事件 ---
+      const updateL2Rgb = () => {
+        const r = Number(document.getElementById('input-l2-r').value);
+        const g = Number(document.getElementById('input-l2-g').value);
+        const b = Number(document.getElementById('input-l2-b').value);
+        state.l2.r = r; state.l2.g = g; state.l2.b = b;
+        const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+        document.getElementById('l2-hex').textContent = hex;
+        document.getElementById('l2-color-swatch').style.backgroundColor = hex;
+        document.getElementById('val-l2-r').textContent = `${r} (${(r / 255).toFixed(2)})`;
+        document.getElementById('val-l2-g').textContent = `${g} (${(g / 255).toFixed(2)})`;
+        document.getElementById('val-l2-b').textContent = `${b} (${(b / 255).toFixed(2)})`;
+        applyCurrentLevelScene();
+      };
+      ['input-l2-r', 'input-l2-g', 'input-l2-b'].forEach(id => document.getElementById(id).addEventListener('input', updateL2Rgb));
+      document.querySelectorAll('.l2-shade-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.l2.shade = btn.dataset.l2Shade;
+          document.querySelectorAll('.l2-shade-btn').forEach(b => b.className = 'l2-shade-btn py-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/60 text-slate-300');
+          btn.className = 'l2-shade-btn py-1.5 rounded-lg text-[11px] border border-sky-400 bg-sky-500/20 text-sky-200 font-medium';
+          applyCurrentLevelScene();
+        });
+      });
+      document.getElementById('input-l2-tm').addEventListener('change', e => {
+        state.l2.tm = e.target.value;
+        applyCurrentLevelScene();
+      });
+      document.getElementById('input-l2-exp').addEventListener('input', e => {
+        state.l2.exp = parseFloat(e.target.value);
+        document.getElementById('val-l2-exp').textContent = state.l2.exp.toFixed(2);
+        applyCurrentLevelScene();
+      });
+
+      // --- 第 3 关事件 ---
+      document.getElementById('l3-amb-on').addEventListener('change', e => { state.l3.ambOn = e.target.checked; applyCurrentLevelScene(); });
+      document.getElementById('input-l3-amb').addEventListener('input', e => {
+        state.l3.amb = parseFloat(e.target.value);
+        document.getElementById('val-l3-amb').textContent = state.l3.amb.toFixed(2);
+        applyCurrentLevelScene();
+      });
+      document.getElementById('l3-dif-on').addEventListener('change', e => { state.l3.difOn = e.target.checked; applyCurrentLevelScene(); });
+      document.getElementById('input-l3-dif').addEventListener('input', e => {
+        state.l3.dif = parseFloat(e.target.value);
+        document.getElementById('val-l3-dif').textContent = state.l3.dif.toFixed(2);
+        applyCurrentLevelScene();
+      });
+      document.getElementById('l3-spec-on').addEventListener('change', e => { state.l3.specOn = e.target.checked; applyCurrentLevelScene(); });
+      document.getElementById('input-l3-spec').addEventListener('input', e => {
+        state.l3.spec = Number(e.target.value);
+        document.getElementById('val-l3-spec').textContent = state.l3.spec;
+        applyCurrentLevelScene();
+      });
+      document.getElementById('input-l3-angle').addEventListener('input', e => {
+        state.l3.angle = Number(e.target.value);
+        document.getElementById('val-l3-angle').textContent = `${state.l3.angle}°`;
+        applyCurrentLevelScene();
+      });
+      document.querySelectorAll('.l3-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.l3Preset;
+          if (p === 'dark') Object.assign(state.l3, { ambOn: false, difOn: false, specOn: false });
+          if (p === 'ambient') Object.assign(state.l3, { ambOn: true, amb: 0.7, difOn: false, specOn: false });
+          if (p === 'diffuse') Object.assign(state.l3, { ambOn: false, difOn: true, dif: 2.0, specOn: false });
+          if (p === 'full') Object.assign(state.l3, { ambOn: true, amb: 0.35, difOn: true, dif: 1.8, specOn: true, spec: 80 });
+          syncInputsFromState();
+          applyCurrentLevelScene();
+        });
+      });
+
+      // --- 第 4 关事件 ---
+      document.getElementById('input-l4-metal').addEventListener('input', e => {
+        state.l4.metal = parseFloat(e.target.value);
+        document.getElementById('val-l4-metal').textContent = state.l4.metal.toFixed(2);
+        applyCurrentLevelScene();
+      });
+      document.getElementById('input-l4-rough').addEventListener('input', e => {
+        state.l4.rough = parseFloat(e.target.value);
+        document.getElementById('val-l4-rough').textContent = state.l4.rough.toFixed(2);
+        applyCurrentLevelScene();
+      });
+      document.querySelectorAll('.l4-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.l4Preset;
+          if (p === 'plaster') Object.assign(state.l4, { metal: 0.0, rough: 0.92, color: '#e2e8f0' });
+          if (p === 'plastic') Object.assign(state.l4, { metal: 0.0, rough: 0.22, color: '#38bdf8' });
+          if (p === 'gold') Object.assign(state.l4, { metal: 1.0, rough: 0.14, color: '#fbbf24' });
+          if (p === 'iron') Object.assign(state.l4, { metal: 0.88, rough: 0.72, color: '#94a3b8' });
+          syncInputsFromState();
+          applyCurrentLevelScene();
+        });
+      });
+
+      // --- 第 5 关事件 ---
+      document.querySelectorAll('.l5-style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.l5.style = btn.dataset.l5Style;
+          document.querySelectorAll('.l5-style-btn').forEach(b => b.className = 'l5-style-btn py-2 rounded-xl text-xs border border-slate-700 bg-slate-800/70 text-slate-300');
+          btn.className = 'l5-style-btn py-2 rounded-xl text-xs border border-sky-400 bg-sky-500/20 text-sky-200 font-medium';
+          applyCurrentLevelScene();
+        });
+      });
+      document.getElementById('l5-albedo-on').addEventListener('change', e => { state.l5.albedo = e.target.checked; applyCurrentLevelScene(); });
+      document.getElementById('l5-normal-on').addEventListener('change', e => { state.l5.normal = e.target.checked; applyCurrentLevelScene(); });
+      document.getElementById('l5-rough-on').addEventListener('change', e => { state.l5.rough = e.target.checked; applyCurrentLevelScene(); });
+      document.getElementById('input-l5-scale').addEventListener('input', e => {
+        state.l5.scale = parseFloat(e.target.value);
+        document.getElementById('val-l5-scale').textContent = state.l5.scale.toFixed(2);
+        applyCurrentLevelScene();
+      });
+      document.getElementById('btn-l5-wire').addEventListener('click', e => {
+        state.l5.wire = !state.l5.wire;
+        e.target.textContent = `🔍 切到线框看看真实几何表面：${state.l5.wire ? '开' : '关'}`;
+        applyCurrentLevelScene();
+      });
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('input-l1-seg').value = state.l1.seg;
+      document.getElementById('val-l1-seg').textContent = state.l1.seg;
+
+      document.getElementById('input-l2-tm').value = state.l2.tm;
+      document.getElementById('input-l2-exp').value = state.l2.exp;
+      document.getElementById('val-l2-exp').textContent = state.l2.exp.toFixed(2);
+      document.getElementById('l2-color-swatch').style.backgroundColor = '#38BDF8';
+
+      document.getElementById('l3-amb-on').checked = state.l3.ambOn;
+      document.getElementById('input-l3-amb').value = state.l3.amb;
+      document.getElementById('val-l3-amb').textContent = state.l3.amb.toFixed(2);
+      document.getElementById('l3-dif-on').checked = state.l3.difOn;
+      document.getElementById('input-l3-dif').value = state.l3.dif;
+      document.getElementById('val-l3-dif').textContent = state.l3.dif.toFixed(2);
+      document.getElementById('l3-spec-on').checked = state.l3.specOn;
+      document.getElementById('input-l3-spec').value = state.l3.spec;
+      document.getElementById('val-l3-spec').textContent = state.l3.spec;
+      document.getElementById('input-l3-angle').value = state.l3.angle;
+      document.getElementById('val-l3-angle').textContent = `${state.l3.angle}°`;
+
+      document.getElementById('input-l4-metal').value = state.l4.metal;
+      document.getElementById('val-l4-metal').textContent = state.l4.metal.toFixed(2);
+      document.getElementById('input-l4-rough').value = state.l4.rough;
+      document.getElementById('val-l4-rough').textContent = state.l4.rough.toFixed(2);
+
+      document.getElementById('l5-albedo-on').checked = state.l5.albedo;
+      document.getElementById('l5-normal-on').checked = state.l5.normal;
+      document.getElementById('l5-rough-on').checked = state.l5.rough;
+      document.getElementById('input-l5-scale').value = state.l5.scale;
+      document.getElementById('val-l5-scale').textContent = state.l5.scale.toFixed(2);
+      document.getElementById('btn-l5-wire').textContent = `🔍 切到线框看看真实几何表面：${state.l5.wire ? '开' : '关'}`;
+    }
+
+    function onResize() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      if (!wrapper) return;
+      camera.aspect = wrapper.clientWidth / wrapper.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (mainMesh && currentLevel !== 3) {
+        mainMesh.rotation.y += 0.0035;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+
+      frameCount++;
+      const now = performance.now();
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastTime));
+        document.getElementById('fps-counter').textContent = `${fps} FPS`;
+        frameCount = 0;
+        lastTime = now;
+      }
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
